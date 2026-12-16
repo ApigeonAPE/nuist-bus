@@ -1,28 +1,61 @@
 {
   "name": "nuist-bus",
+  "author": {
+    "name": "A-pigeon"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ApigeonAPE/nuist-bus.git"
+  },
   "version": "1.0.0",
-  "description": "Convert NUIST campus schoolbus pixel positions into standard WGS-84/GCJ-02/BD-09 coordinates, GeoJSON, route-matched stops, and GTFS/GTFS-RT.",
+  "description": "Convert campus schoolbus pixel positions (e.g. map.nuist.edu.cn) into standard WGS-84/GCJ-02/BD-09 coordinates, GeoJSON, multi-route matched stops, and GTFS/GTFS-RT.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts",
-    "./converter": "./src/converter/index.ts",
-    "./liner": "./src/liner/index.ts",
-    "./config/map.json": "./config/map.json"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./converter": {
+      "types": "./dist/converter/index.d.ts",
+      "import": "./dist/converter/index.js"
+    },
+    "./liner": {
+      "types": "./dist/liner/index.d.ts",
+      "import": "./dist/liner/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "config/map.json.sample",
+    "config/network.json.sample",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
     "test": "node --test test/pipeline.test.ts",
-    "sync": "node tools/sync-upstream.ts"
+    "sync": "node tools/sync-upstream.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
   "keywords": [
     "nuist",
     "schoolbus",
+    "campus-bus",
     "geojson",
     "gtfs",
     "gtfs-rt",
     "wgs84",
     "gcj02",
-    "campus-map",
-    "迅邦"
+    "bd09"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
 }

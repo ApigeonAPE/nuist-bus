@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import mapConfigJson from "../config/map.json" with { type: "json" };
 import {
   busesToGeoJson,
   convertPositions,
@@ -23,25 +22,21 @@ import {
 import type { NetworkInput, TransitNetwork, VehicleTrackState } from "../src/liner/index.ts";
 import { createWorkerHandler, handleRequest } from "../worker/index.ts";
 
-const mapConfig = mapConfigJson as XbMapConfig;
+const configDir = path.resolve(import.meta.dirname, "..", "config");
+const mapConfig = JSON.parse(
+  fs.readFileSync(path.join(configDir, "map.json.sample"), "utf-8"),
+) as XbMapConfig;
 const sampleNetworkJson = JSON.parse(
-  fs.readFileSync(
-    path.resolve(import.meta.dirname, "..", "config", "network.json.sample"),
-    "utf-8",
-  ),
+  fs.readFileSync(path.join(configDir, "network.json.sample"), "utf-8"),
 ) as NetworkInput;
 
-// 加载真实采集的两帧南信大校车数据
-const studyDir = path.resolve(import.meta.dirname, "..", "..");
+// 加载仓库内置的两帧真实校车采样数据
+const fixturesDir = path.resolve(import.meta.dirname, "fixtures");
 const frame1Raw: RawBusPosition[] = JSON.parse(
-  fs.readFileSync(path.join(studyDir, "schoolbus.json"), "utf-8"),
-);
-const frame2Txt = fs.readFileSync(
-  path.join(studyDir, "schoolbus_sample2.txt"),
-  "utf-8",
+  fs.readFileSync(path.join(fixturesDir, "positions-frame1.json"), "utf-8"),
 );
 const frame2Raw: RawBusPosition[] = JSON.parse(
-  frame2Txt.split(/\r?\n\r?\n/, 2)[1],
+  fs.readFileSync(path.join(fixturesDir, "positions-frame2.json"), "utf-8"),
 );
 
 function buildSampleMultiRouteNetwork(): TransitNetwork {
@@ -81,7 +76,7 @@ function buildSampleMultiRouteNetwork(): TransitNetwork {
   });
 }
 
-test("Config files: config/map.json and config/network.json.sample load cleanly", () => {
+test("Config files: config/map.json.sample and config/network.json.sample load cleanly", () => {
   const { wgs84, affineRegion } = pixelToWgs84(21144, 13657, {
     config: mapConfig,
     flipY: true,

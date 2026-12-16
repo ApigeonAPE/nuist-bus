@@ -1,1 +1,11 @@
-config/*.json
+node_modules/
+dist/
+*.tgz
+.wrangler/
+.dev.vars
+.env
+.env.*
+.DS_Store
+Thumbs.db
+config/map.json
+config/network.json
