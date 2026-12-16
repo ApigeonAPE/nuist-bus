@@ -12,14 +12,14 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { GeoAffineRegion, XbMapConfig } from "../src/converter/index.ts";
-import { convertRawStops } from "../src/liner/index.ts";
+import type { GeoAffineRegion, XbMapConfig } from "nuist-bus/converter";
+import { convertRawStops } from "nuist-bus/liner";
 import type {
   CampusBoundingBox,
   NetworkInput,
   NetworkStop,
   RawStopPoint,
-} from "../src/liner/index.ts";
+} from "nuist-bus/liner";
 
 interface UpstreamXbCfg {
   school?: { name?: string };

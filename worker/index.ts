@@ -1,24 +1,24 @@
 import defaultMapConfig from "../config/map.json" with { type: "json" };
-import { busesToGeoJson, convertPositions } from "../src/converter/index.ts";
+import { busesToGeoJson, convertPositions } from "nuist-bus/converter";
 import type {
   CRS,
   NormalizedBus,
   RawBusPosition,
   XbMapConfig,
-} from "../src/converter/index.ts";
+} from "nuist-bus/converter";
 import {
   buildGtfsRtVehiclePositions,
   buildGtfsStatic,
   createTransitNetwork,
   matchBusesToNetwork,
   networkToGeoJson,
-} from "../src/liner/index.ts";
+} from "nuist-bus/liner";
 import type {
   MatchedBus,
   NetworkInput,
   TransitNetwork,
   VehicleTrackState,
-} from "../src/liner/index.ts";
+} from "nuist-bus/liner";
 
 export interface WorkerEnv {
   UPSTREAM_POSITIONS_URL?: string;

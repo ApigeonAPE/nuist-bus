@@ -30,6 +30,8 @@
     "dist",
     "config/map.json.sample",
     "config/network.json.sample",
+    "worker",
+    "tools",
     "README.md",
     "LICENSE"
   ],
