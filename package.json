@@ -7,7 +7,7 @@
     "type": "git",
     "url": "https://github.com/ApigeonAPE/nuist-bus.git"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Convert campus schoolbus pixel positions (e.g. map.nuist.edu.cn) into standard WGS-84/GCJ-02/BD-09 coordinates, GeoJSON, multi-route matched stops, and GTFS/GTFS-RT.",
   "type": "module",
   "main": "./dist/index.js",
