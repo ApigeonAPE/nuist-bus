@@ -1,0 +1,28 @@
+{
+  "name": "nuist-bus",
+  "version": "1.0.0",
+  "description": "Convert NUIST campus schoolbus pixel positions into standard WGS-84/GCJ-02/BD-09 coordinates, GeoJSON, route-matched stops, and GTFS/GTFS-RT.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./converter": "./src/converter/index.ts",
+    "./liner": "./src/liner/index.ts",
+    "./config/map.json": "./config/map.json"
+  },
+  "scripts": {
+    "test": "node --test test/pipeline.test.ts",
+    "sync": "node tools/sync-upstream.ts"
+  },
+  "keywords": [
+    "nuist",
+    "schoolbus",
+    "geojson",
+    "gtfs",
+    "gtfs-rt",
+    "wgs84",
+    "gcj02",
+    "campus-map",
+    "迅邦"
+  ],
+  "license": "MIT"
+}

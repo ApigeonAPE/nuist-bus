@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>校园公交路网配置工具</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    /* Radix UI Colors (Light: Slate, Blue, Red, Teal, Orange, Purple, Crimson, Grass) */
+    :root {
+      --slate-1: #fcfcfd;
+      --slate-2: #f9f9fb;
+      --slate-3: #f0f0f3;
+      --slate-4: #e8e8ec;
+      --slate-5: #e0e1e6;
+      --slate-6: #d9d9e0;
+      --slate-7: #cdced6;
+      --slate-8: #b9bbc6;
+      --slate-9: #8b8d98;
+      --slate-11: #60646c;
+      --slate-12: #1c2024;
+
+      --blue-3: #e6f4fe;
+      --blue-4: #d5efff;
+      --blue-7: #8ec8f6;
+      --blue-9: #0090ff;
+      --blue-10: #0588f0;
+      --blue-11: #0d74ce;
+
+      --red-3: #feebec;
+      --red-7: #f4a9aa;
+      --red-9: #e5484d;
+      --red-11: #ce2c31;
+
+      --green-3: #e6f6eb;
+      --green-11: #218358;
+
+      --amber-3: #fff7c2;
+      --amber-11: #ab6400;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--slate-12); background: var(--slate-1); }
+
+    .app {
+      display: grid;
+      grid-template-rows: 48px 1fr;
+      grid-template-columns: 340px 1fr;
+      height: 100vh;
+    }
+
+    /* 顶部栏 */
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: var(--slate-1);
+      border-bottom: 1px solid var(--slate-6);
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .coords-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--slate-11);
+      background: var(--slate-2);
+      border: 1px solid var(--slate-5);
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 按钮 */
+    button, .file-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--slate-7);
+      background: var(--slate-1);
+      color: var(--slate-12);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    button:hover, .file-btn:hover { background: var(--slate-3); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--blue-9); border-color: var(--blue-9); color: #ffffff; }
+    button.primary:hover { background: var(--blue-10); border-color: var(--blue-10); }
+    button.active-mode { background: var(--blue-3); border-color: var(--blue-7); color: var(--blue-11); }
+    button.danger { color: var(--red-11); border-color: var(--red-7); background: var(--slate-1); }
+    button.danger:hover { background: var(--red-3); }
+    button.icon-btn { width: 26px; height: 26px; padding: 0; font-size: 12px; }
+    .file-btn input { display: none; }
+
+    /* 左侧边栏 */
+    aside {
+      display: flex;
+      flex-direction: column;
+      background: var(--slate-2);
+      border-right: 1px solid var(--slate-6);
+      overflow: hidden;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--slate-3);
+      border-bottom: 1px solid var(--slate-6);
+    }
+
+    .tab {
+      height: 38px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--slate-11);
+      font-size: 13px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+    }
+    .tab:hover { background: var(--slate-4); }
+    .tab.active {
+      background: var(--slate-1);
+      color: var(--blue-11);
+      border-bottom-color: var(--blue-9);
+    }
+
+    .panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel.active { display: flex; }
+
+    .toolbar-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+      background: var(--slate-1);
+      border: 1px solid var(--slate-5);
+      border-radius: 4px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--slate-11);
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
+      border: 1px solid var(--slate-6);
+      border-radius: 4px;
+      background: var(--slate-1);
+      color: var(--slate-12);
+      width: 100%;
+    }
+    .field input:focus, .field select:focus {
+      outline: 2px solid var(--blue-7);
+      outline-offset: -1px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--slate-12);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--slate-1);
+      border: 1px solid var(--slate-5);
+      border-radius: 4px;
+    }
+    .item.selected {
+      border-color: var(--blue-7);
+      background: var(--blue-3);
+    }
+
+    .item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .item-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 0;
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      color: var(--slate-11);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stop-chip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stop-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px;
+      font-size: 12px;
+      background: var(--slate-2);
+      border: 1px solid var(--slate-5);
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      border-radius: 3px;
+      background: var(--slate-3);
+      color: var(--slate-11);
+    }
+
+    .status-bar {
+      padding: 8px 12px;
+      border-top: 1px solid var(--slate-6);
+      background: var(--slate-1);
+      font-size: 12px;
+      color: var(--slate-11);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .status-ok { color: var(--green-11); }
+    .status-warn { color: var(--amber-11); }
+
+    /* 地图容器 */
+    #map {
+      width: 100%;
+      height: 100%;
+      background: var(--slate-3);
+    }
+    #map.crosshair { cursor: crosshair; }
+
+    .stop-label-tooltip {
+      background: var(--slate-1);
+      color: var(--slate-12);
+      border: 1px solid var(--slate-7);
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-weight: 500;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span>校园公交路网配置工具</span>
+        <span class="coords-readout" id="coordsReadout">WGS-84: --, --</span>
+      </div>
+      <div class="header-actions">
+        <select id="basemapSelect" aria-label="底图切换" style="height:30px;padding:0 8px;font-size:12px;border:1px solid var(--slate-7);border-radius:4px;background:var(--slate-1);color:var(--slate-12);">
+          <option value="sat">卫星图 (Esri)</option>
+          <option value="osmfr">街道图 (OSM-FR)</option>
+        </select>
+        <label class="file-btn">
+          导入 map.json
+          <input id="fileMap" type="file" accept=".json,.sample" />
+        </label>
+        <label class="file-btn">
+          导入 network.json
+          <input id="fileNetwork" type="file" accept=".json,.sample" />
+        </label>
+        <button id="btnCopy" type="button">复制 JSON</button>
+        <button id="btnExport" type="button" class="primary">导出 network.json</button>
+      </div>
+    </header>
+
+    <aside>
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="routes" role="tab" aria-selected="true">线路 (<span id="countRoutes">0</span>)</button>
+        <button class="tab" data-tab="stops" role="tab" aria-selected="false">站点 (<span id="countStops">0</span>)</button>
+        <button class="tab" data-tab="depots" role="tab" aria-selected="false">车场 (<span id="countDepots">0</span>)</button>
+      </div>
+
+      <!-- 线路面板 -->
+      <div class="panel active" id="panel-routes">
+        <div class="toolbar-row">
+          <button id="btnNewRoute" type="button" class="primary">新建线路</button>
+          <button id="btnDrawRoute" type="button">绘制折线</button>
+          <button id="btnBindStop" type="button">点选挂站</button>
+        </div>
+        <div class="list" id="routeList"></div>
+        <div id="routeEditor"></div>
+      </div>
+
+      <!-- 站点面板 -->
+      <div class="panel" id="panel-stops">
+        <div class="toolbar-row">
+          <button id="btnAddStop" type="button" class="primary">地图放站</button>
+        </div>
+        <div class="list" id="stopList"></div>
+      </div>
+
+      <!-- 车场面板 -->
+      <div class="panel" id="panel-depots">
+        <div class="toolbar-row">
+          <button id="btnAddDepot" type="button" class="primary">地图放车场</button>
+        </div>
+        <div class="list" id="depotList"></div>
+      </div>
+
+      <div class="status-bar">
+        <span id="modeIndicator">浏览模式</span>
+        <span id="validationIndicator" class="status-ok">就绪</span>
+      </div>
+    </aside>
+
+    <main id="map" aria-label="路网编辑地图"></main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // Radix UI Colors 线路区分色（9 级饱和色）
+    const ROUTE_COLORS = [
+      "#0090ff", // blue-9
+      "#e5484d", // red-9
+      "#12a594", // teal-9
+      "#f76b15", // orange-9
+      "#8e4ec6", // purple-9
+      "#46a758", // grass-9
+      "#e93d82", // crimson-9
+    ];
+
+    const state = {
+      agencyId: "nuist",
+      agencyName: "南京信息工程大学校园公交",
+      agencyUrl: "https://map.nuist.edu.cn/",
+      timezone: "Asia/Shanghai",
+      stops: [],
+      routes: [],
+      campusRegions: [],
+      depots: [],
+      selectedRouteId: null,
+      mode: "browse", // browse | add-stop | draw-route | bind-stop | add-depot
+      basemap: "sat",
+    };
+
+    const map = L.map("map", { zoomControl: true }).setView([32.205, 118.711], 16);
+
+    const basemaps = {
+      sat: L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "&copy; Esri" }
+      ),
+      osmfr: L.tileLayer("https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", {
+        maxZoom: 20,
+        subdomains: "abc",
+        attribution: "&copy; OpenStreetMap France",
+      }),
+    };
+    basemaps.sat.addTo(map);
+
+    const layers = {
+      campus: L.layerGroup().addTo(map),
+      depots: L.layerGroup().addTo(map),
+      routes: L.layerGroup().addTo(map),
+      vertices: L.layerGroup().addTo(map),
+      stops: L.layerGroup().addTo(map),
+    };
+
+    function round6(n) { return Math.round(n * 1e6) / 1e6; }
+
+    function distMeters(a, b) {
+      const D = Math.PI / 180;
+      const m = ((a.lat + b.lat) / 2) * D;
+      const dy = (b.lat - a.lat) * D * 6378137;
+      const dx = (b.lng - a.lng) * D * 6378137 * Math.cos(m);
+      return Math.hypot(dx, dy);
+    }
+
+    function routeLength(shape) {
+      let total = 0;
+      for (let i = 1; i < shape.length; i++) total += distMeters(shape[i - 1], shape[i]);
+      return Math.round(total);
+    }
+
+    function routeColor(idx) {
+      return ROUTE_COLORS[idx % ROUTE_COLORS.length];
+    }
+
+    function getSelectedRoute() {
+      return state.routes.find((r) => r.id === state.selectedRouteId) || null;
+    }
+
+    function setMode(nextMode) {
+      state.mode = state.mode === nextMode ? "browse" : nextMode;
+      const mapEl = document.getElementById("map");
+      mapEl.classList.toggle("crosshair", state.mode !== "browse");
+      const labels = {
+        browse: "浏览模式",
+        "add-stop": "地图放站：点击地图放置新站点",
+        "draw-route": "绘制折线：点击地图添加顶点",
+        "bind-stop": "点选挂站：点击地图上的站点加入当前线路",
+        "add-depot": "地图放车场：点击地图放置车场中心",
+      };
+      document.getElementById("modeIndicator").textContent = labels[state.mode];
+      document.getElementById("btnAddStop").classList.toggle("active-mode", state.mode === "add-stop");
+      document.getElementById("btnDrawRoute").classList.toggle("active-mode", state.mode === "draw-route");
+      document.getElementById("btnBindStop").classList.toggle("active-mode", state.mode === "bind-stop");
+      document.getElementById("btnAddDepot").classList.toggle("active-mode", state.mode === "add-depot");
+    }
+
+    function validate() {
+      const issues = [];
+      const stopIds = new Set(state.stops.map((s) => s.id));
+      if (stopIds.size !== state.stops.length) issues.push("存在重复站点 ID");
+      const routeIds = new Set(state.routes.map((r) => r.id));
+      if (routeIds.size !== state.routes.length) issues.push("存在重复线路 ID");
+      for (const r of state.routes) {
+        if (r.shape.length < 2) issues.push(`${r.shortName} 缺少折线顶点`);
+        if (!r.stopIds.length) issues.push(`${r.shortName} 未绑定站点`);
+      }
+      const el = document.getElementById("validationIndicator");
+      if (issues.length === 0) {
+        el.textContent = "配置有效";
+        el.className = "status-ok";
+      } else {
+        el.textContent = issues[0];
+        el.className = "status-warn";
+      }
+      return issues;
+    }
+
+    function renderMap() {
+      layers.campus.clearLayers();
+      layers.depots.clearLayers();
+      layers.routes.clearLayers();
+      layers.vertices.clearLayers();
+      layers.stops.clearLayers();
+
+      // 校区围栏
+      for (const c of state.campusRegions) {
+        L.rectangle([[c.minLat, c.minLng], [c.maxLat, c.maxLng]], {
+          color: "#8b8d98",
+          weight: 1,
+          dashArray: "4 4",
+          fillOpacity: 0.03,
+          interactive: false,
+        }).addTo(layers.campus);
+      }
+
+      // 车场围栏
+      for (const d of state.depots) {
+        L.circle([d.lat, d.lng], {
+          radius: d.radiusMeters,
+          color: "#ab6400",
+          weight: 1.5,
+          fillColor: "#fff7c2",
+          fillOpacity: 0.35,
+        }).addTo(layers.depots);
+
+        const m = L.marker([d.lat, d.lng], { draggable: true }).addTo(layers.depots);
+        m.bindTooltip(d.name, { permanent: true, direction: "top", className: "stop-label-tooltip" });
+        m.on("dragend", (ev) => {
+          const ll = ev.target.getLatLng();
+          d.lat = round6(ll.lat);
+          d.lng = round6(ll.lng);
+          renderAll();
+        });
+      }
+
+      // 线路折线
+      state.routes.forEach((r, idx) => {
+        if (r.shape.length < 2) return;
+        const selected = r.id === state.selectedRouteId;
+        const color = routeColor(idx);
+        const line = L.polyline(
+          r.shape.map((p) => [p.lat, p.lng]),
+          {
+            color,
+            weight: selected ? 5 : 3,
+            opacity: selected ? 0.95 : 0.65,
+          }
+        ).addTo(layers.routes);
+        line.on("click", () => {
+          if (state.mode === "browse") {
+            state.selectedRouteId = r.id;
+            renderAll();
+          }
+        });
+
+        // 当前选中线路的可拖拽顶点（右键删除）
+        if (selected) {
+          r.shape.forEach((pt, vIdx) => {
+            const vm = L.circleMarker([pt.lat, pt.lng], {
+              radius: 5,
+              color: "#1c2024",
+              weight: 1.5,
+              fillColor: "#ffffff",
+              fillOpacity: 1,
+            }).addTo(layers.vertices);
+            vm.on("contextmenu", (ev) => {
+              L.DomEvent.stopPropagation(ev);
+              r.shape.splice(vIdx, 1);
+              renderAll();
+            });
+          });
+        }
+      });
+
+      // 站点
+      const selRoute = getSelectedRoute();
+      for (const s of state.stops) {
+        const inSelected = selRoute && selRoute.stopIds.includes(s.id);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:12px;height:12px;border-radius:50%;background:${inSelected ? "#0090ff" : "#ffffff"};border:2px solid #1c2024;"></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6],
+        });
+        const marker = L.marker([s.wgs84.lat, s.wgs84.lng], {
+          icon,
+          draggable: state.mode !== "bind-stop" && state.mode !== "draw-route",
+        }).addTo(layers.stops);
+        marker.bindTooltip(s.name, { permanent: true, direction: "right", offset: [6, 0], className: "stop-label-tooltip" });
+
+        marker.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          if (state.mode === "bind-stop" && selRoute) {
+            if (!selRoute.stopIds.includes(s.id)) {
+              selRoute.stopIds.push(s.id);
+              renderAll();
+            }
+          } else if (state.mode === "draw-route" && selRoute) {
+            selRoute.shape.push({ lng: s.wgs84.lng, lat: s.wgs84.lat });
+            if (!selRoute.stopIds.includes(s.id)) selRoute.stopIds.push(s.id);
+            renderAll();
+          }
+        });
+
+        marker.on("contextmenu", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          L.DomEvent.preventDefault(ev);
+          if (!selRoute) return;
+          if (state.mode === "draw-route") {
+            // 倒序找到与该站点重合的折线顶点并移除
+            for (let i = selRoute.shape.length - 1; i >= 0; i--) {
+              if (
+                selRoute.shape[i].lng === s.wgs84.lng &&
+                selRoute.shape[i].lat === s.wgs84.lat
+              ) {
+                selRoute.shape.splice(i, 1);
+                break;
+              }
+            }
+            // 若该站点已无重合折线顶点，同步取消挂站
+            const stillOnShape = selRoute.shape.some(
+              (p) => p.lng === s.wgs84.lng && p.lat === s.wgs84.lat,
+            );
+            if (!stillOnShape) {
+              selRoute.stopIds = selRoute.stopIds.filter((id) => id !== s.id);
+            }
+            renderAll();
+          } else if (state.mode === "bind-stop") {
+            selRoute.stopIds = selRoute.stopIds.filter((id) => id !== s.id);
+            renderAll();
+          }
+        });
+
+        marker.on("dragend", (ev) => {
+          const ll = ev.target.getLatLng();
+          s.wgs84.lat = round6(ll.lat);
+          s.wgs84.lng = round6(ll.lng);
+          renderAll();
+        });
+      }
+    }
+
+    function renderSidebar() {
+      document.getElementById("countRoutes").textContent = String(state.routes.length);
+      document.getElementById("countStops").textContent = String(state.stops.length);
+      document.getElementById("countDepots").textContent = String(state.depots.length);
+
+      // 线路列表
+      const routeListEl = document.getElementById("routeList");
+      routeListEl.innerHTML = "";
+      state.routes.forEach((r, idx) => {
+        const div = document.createElement("div");
+        div.className = "item" + (r.id === state.selectedRouteId ? " selected" : "");
+        div.innerHTML = `
+          <div class="item-head">
+            <div class="item-title">
+              <span class="color-dot" style="background:${routeColor(idx)}"></span>
+              <span>${escapeHtml(r.shortName)}</span>
+            </div>
+            <div class="item-actions">
+              <span class="badge">${r.stopIds.length} 站 / ${routeLength(r.shape)}m</span>
+              <button type="button" class="icon-btn danger" data-del-route="${escapeHtml(r.id)}" title="删除线路">×</button>
+            </div>
+          </div>
+          <div class="item-meta">${escapeHtml(r.id)}</div>
+        `;
+        div.addEventListener("click", (ev) => {
+          if (ev.target.dataset.delRoute) {
+            if (!confirm(`确定删除线路“${r.shortName}”？`)) return;
+            state.routes = state.routes.filter((x) => x.id !== r.id);
+            if (state.selectedRouteId === r.id) state.selectedRouteId = state.routes[0]?.id || null;
+            renderAll();
+            return;
+          }
+          state.selectedRouteId = r.id;
+          renderAll();
+        });
+        routeListEl.appendChild(div);
+      });
+
+      // 当前选中线路详情编辑
+      const editorEl = document.getElementById("routeEditor");
+      const sel = getSelectedRoute();
+      if (!sel) {
+        editorEl.innerHTML = "";
+      } else {
+        const stopMap = new Map(state.stops.map((s) => [s.id, s]));
+        editorEl.innerHTML = `
+          <div class="field-grid">
+            <div class="field">
+              <label for="r-id">线路 ID</label>
+              <input id="r-id" type="text" value="${escapeHtml(sel.id)}" />
+            </div>
+            <div class="field">
+              <label for="r-short">简称</label>
+              <input id="r-short" type="text" value="${escapeHtml(sel.shortName)}" />
+            </div>
+            <div class="field full">
+              <label for="r-long">全称</label>
+              <input id="r-long" type="text" value="${escapeHtml(sel.longName)}" />
+            </div>
+            <div class="field full">
+              <label class="check-row">
+                <input id="r-bi" type="checkbox" ${sel.bidirectional !== false ? "checked" : ""} />
+                双向运行
+              </label>
+            </div>
+            <div class="field full toolbar-row">
+              <button id="btnUndoPt" type="button">撤销顶点</button>
+              <button id="btnCloseLoop" type="button">闭合环线</button>
+              <button id="btnClearPts" type="button" class="danger">清空折线</button>
+            </div>
+          </div>
+          <div class="stop-chip-list" id="boundStopsList" style="margin-top:8px;"></div>
+        `;
+
+        editorEl.querySelector("#r-id").addEventListener("change", (e) => {
+          sel.id = e.target.value.trim() || sel.id;
+          state.selectedRouteId = sel.id;
+          renderAll();
+        });
+        editorEl.querySelector("#r-short").addEventListener("input", (e) => {
+          sel.shortName = e.target.value;
+          renderSidebarMeta();
+          validate();
+        });
+        editorEl.querySelector("#r-long").addEventListener("input", (e) => {
+          sel.longName = e.target.value;
+        });
+        editorEl.querySelector("#r-bi").addEventListener("change", (e) => {
+          sel.bidirectional = e.target.checked;
+        });
+        editorEl.querySelector("#btnUndoPt").addEventListener("click", () => {
+          sel.shape.pop();
+          renderAll();
+        });
+        editorEl.querySelector("#btnCloseLoop").addEventListener("click", () => {
+          if (sel.shape.length >= 3) {
+            sel.shape.push({ ...sel.shape[0] });
+            renderAll();
+          }
+        });
+        editorEl.querySelector("#btnClearPts").addEventListener("click", () => {
+          if (sel.shape.length && confirm(`确定清空“${sel.shortName}”的所有折线顶点？`)) {
+            sel.shape = [];
+            renderAll();
+          }
+        });
+
+        const boundEl = editorEl.querySelector("#boundStopsList");
+        sel.stopIds.forEach((sid, idx) => {
+          const s = stopMap.get(sid);
+          const row = document.createElement("div");
+          row.className = "stop-chip";
+          row.innerHTML = `
+            <span>${idx + 1}. ${escapeHtml(s ? s.name : sid)}</span>
+            <span class="item-actions">
+              <button type="button" class="icon-btn" data-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" class="icon-btn" data-down="${idx}" ${idx === sel.stopIds.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" class="icon-btn danger" data-rm="${idx}">×</button>
+            </span>
+          `;
+          row.addEventListener("click", (ev) => {
+            if (ev.target.dataset.up !== undefined) {
+              const i = Number(ev.target.dataset.up);
+              [sel.stopIds[i - 1], sel.stopIds[i]] = [sel.stopIds[i], sel.stopIds[i - 1]];
+              renderAll();
+            } else if (ev.target.dataset.down !== undefined) {
+              const i = Number(ev.target.dataset.down);
+              [sel.stopIds[i + 1], sel.stopIds[i]] = [sel.stopIds[i], sel.stopIds[i + 1]];
+              renderAll();
+            } else if (ev.target.dataset.rm !== undefined) {
+              sel.stopIds.splice(Number(ev.target.dataset.rm), 1);
+              renderAll();
+            }
+          });
+          boundEl.appendChild(row);
+        });
+      }
+
+      // 站点列表
+      const stopListEl = document.getElementById("stopList");
+      stopListEl.innerHTML = "";
+      for (const s of state.stops) {
+        const usedBy = state.routes.filter((r) => r.stopIds.includes(s.id)).map((r) => r.shortName);
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-head">
+            <input type="text" value="${escapeHtml(s.name)}" aria-label="站点名称" style="height:24px;padding:0 6px;font-size:12px;border:1px solid var(--slate-6);border-radius:4px;flex:1;" />
+            <div class="item-actions">
+              <button type="button" class="icon-btn" data-fly="1" title="定位">◎</button>
+              <button type="button" class="icon-btn danger" data-del="1" title="删除">×</button>
+            </div>
+          </div>
+          <div class="item-meta">${escapeHtml(s.id)} | ${s.wgs84.lng}, ${s.wgs84.lat}${usedBy.length ? " | " + escapeHtml(usedBy.join("/")) : ""}</div>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          s.name = e.target.value.trim() || s.name;
+          renderAll();
+        });
+        div.querySelector("[data-fly]").addEventListener("click", () => {
+          map.panTo([s.wgs84.lat, s.wgs84.lng]);
+        });
+        div.querySelector("[data-del]").addEventListener("click", () => {
+          if (!confirm(`确定删除站点“${s.name}”？`)) return;
+          state.stops = state.stops.filter((x) => x.id !== s.id);
+          for (const r of state.routes) r.stopIds = r.stopIds.filter((id) => id !== s.id);
+          renderAll();
+        });
+        stopListEl.appendChild(div);
+      }
+
+      // 车场列表
+      const depotListEl = document.getElementById("depotList");
+      depotListEl.innerHTML = "";
+      state.depots.forEach((d, idx) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <div class="item-head">
+            <input type="text" value="${escapeHtml(d.name)}" aria-label="车场名称" style="height:24px;padding:0 6px;font-size:12px;border:1px solid var(--slate-6);border-radius:4px;flex:1;" />
+            <button type="button" class="icon-btn danger" data-del="1">×</button>
+          </div>
+          <div class="item-meta">半径 ${d.radiusMeters}m | ${d.lng}, ${d.lat}</div>
+          <input type="range" min="20" max="300" step="5" value="${d.radiusMeters}" aria-label="车场半径" />
+        `;
+        div.querySelector('input[type="text"]').addEventListener("change", (e) => {
+          d.name = e.target.value.trim() || d.name;
+          renderAll();
+        });
+        div.querySelector('input[type="range"]').addEventListener("input", (e) => {
+          d.radiusMeters = Number(e.target.value);
+          renderAll();
+        });
+        div.querySelector("[data-del]").addEventListener("click", () => {
+          if (!confirm(`确定删除车场“${d.name}”？`)) return;
+          state.depots.splice(idx, 1);
+          renderAll();
+        });
+        depotListEl.appendChild(div);
+      });
+    }
+
+    function renderSidebarMeta() {
+      validate();
+    }
+
+    function renderAll() {
+      renderMap();
+      renderSidebar();
+      validate();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function stripCampusRegions(regions) {
+      return (Array.isArray(regions) ? regions : []).map(({ name, minLat, maxLat, minLng, maxLng }) => ({
+        ...(name ? { name } : {}),
+        minLat,
+        maxLat,
+        minLng,
+        maxLng,
+      }));
+    }
+
+    function exportPayload() {
+      return {
+        agencyId: state.agencyId,
+        agencyName: state.agencyName,
+        agencyUrl: state.agencyUrl,
+        timezone: state.timezone,
+        stops: state.stops,
+        routes: state.routes,
+        depots: state.depots,
+      };
+    }
+
+    // 地图点击事件
+    map.on("mousemove", (ev) => {
+      document.getElementById("coordsReadout").textContent =
+        `WGS-84: ${round6(ev.latlng.lng)}, ${round6(ev.latlng.lat)}`;
+    });
+
+    map.on("click", (ev) => {
+      const lng = round6(ev.latlng.lng);
+      const lat = round6(ev.latlng.lat);
+      if (state.mode === "add-stop") {
+        const n = state.stops.length + 1;
+        state.stops.push({
+          id: `stop-${Date.now().toString(36)}`,
+          name: `新站点${n}`,
+          wgs84: { lng, lat },
+        });
+        renderAll();
+      } else if (state.mode === "draw-route") {
+        const sel = getSelectedRoute();
+        if (!sel) return;
+        sel.shape.push({ lng, lat });
+        renderAll();
+      } else if (state.mode === "add-depot") {
+        state.depots.push({
+          name: `车场${state.depots.length + 1}`,
+          lng,
+          lat,
+          radiusMeters: 80,
+        });
+        setMode("browse");
+        renderAll();
+      }
+    });
+
+    // Tab 切换
+    document.querySelectorAll(".tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMode("browse");
+        document.querySelectorAll(".tab").forEach((t) => {
+          t.classList.remove("active");
+          t.setAttribute("aria-selected", "false");
+        });
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // 顶部底图切换
+    document.getElementById("basemapSelect").addEventListener("change", (e) => {
+      const next = e.target.value;
+      if (basemaps[state.basemap]) map.removeLayer(basemaps[state.basemap]);
+      if (basemaps[next]) basemaps[next].addTo(map);
+      state.basemap = next;
+    });
+
+    document.getElementById("btnNewRoute").addEventListener("click", () => {
+      const n = state.routes.length + 1;
+      const id = `line-${n}`;
+      state.routes.push({
+        id,
+        shortName: `${n}号线`,
+        longName: `${n}号线`,
+        bidirectional: true,
+        stopIds: [],
+        shape: [],
+      });
+      state.selectedRouteId = id;
+      setMode("draw-route");
+      renderAll();
+    });
+
+    document.getElementById("btnDrawRoute").addEventListener("click", () => {
+      if (!getSelectedRoute()) return;
+      setMode("draw-route");
+    });
+
+    document.getElementById("btnBindStop").addEventListener("click", () => {
+      if (!getSelectedRoute()) return;
+      setMode("bind-stop");
+    });
+
+    document.getElementById("btnAddStop").addEventListener("click", () => setMode("add-stop"));
+    document.getElementById("btnAddDepot").addEventListener("click", () => setMode("add-depot"));
+
+    function loadNetworkObject(obj) {
+      state.agencyId = obj.agencyId ?? state.agencyId;
+      state.agencyName = obj.agencyName ?? state.agencyName;
+      state.agencyUrl = obj.agencyUrl ?? state.agencyUrl;
+      state.timezone = obj.timezone ?? state.timezone;
+      state.stops = Array.isArray(obj.stops) ? obj.stops : [];
+      state.routes = Array.isArray(obj.routes) ? obj.routes : [];
+      state.campusRegions = Array.isArray(obj.campusRegions) ? obj.campusRegions : state.campusRegions;
+      state.depots = Array.isArray(obj.depots) ? obj.depots : [];
+      state.selectedRouteId = state.routes[0]?.id ?? null;
+      renderAll();
+      if (state.stops.length > 0) {
+        map.fitBounds(state.stops.map((s) => [s.wgs84.lat, s.wgs84.lng]), { padding: [40, 40] });
+      }
+    }
+
+    document.getElementById("fileNetwork").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        loadNetworkObject(JSON.parse(await f.text()));
+      } catch (err) {
+        alert("解析 network.json 失败: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("fileMap").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        const cfg = JSON.parse(await f.text());
+        if (Array.isArray(cfg.geo)) {
+          state.campusRegions = stripCampusRegions(cfg.geo);
+          const g0 = cfg.geo[0];
+          if (g0) map.fitBounds([[g0.minLat, g0.minLng], [g0.maxLat, g0.maxLng]]);
+        }
+        renderAll();
+      } catch (err) {
+        alert("解析 map.json 失败: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btnCopy").addEventListener("click", async () => {
+      const text = JSON.stringify(exportPayload(), null, 2);
+      await navigator.clipboard.writeText(text);
+      const el = document.getElementById("validationIndicator");
+      el.textContent = "已复制到剪贴板";
+      el.className = "status-ok";
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(exportPayload(), null, 2) + "\n"], {
+        type: "application/json",
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "network.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Ctrl+Z / Cmd+Z 撤销最后一个折线顶点
+    document.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        const sel = getSelectedRoute();
+        if (sel && sel.shape.length > 0) {
+          ev.preventDefault();
+          sel.shape.pop();
+          renderAll();
+        }
+      }
+    });
+
+    // 若通过本地 HTTP 服务打开，自动尝试加载同仓库的 network.json.sample
+    fetch("../config/network.json.sample")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => { if (data) loadNetworkObject(data); else renderAll(); })
+      .catch(() => renderAll());
+  </script>
+</body>
+</html>

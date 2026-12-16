@@ -1,0 +1,7 @@
+name = "nuist-bus-api"
+main = "index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+UPSTREAM_POSITIONS_URL = "https://map.nuist.edu.cn/schoolbus/positions"
+CACHE_TTL_MS = "2000"
